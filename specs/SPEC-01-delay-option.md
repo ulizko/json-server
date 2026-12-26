@@ -1,7 +1,7 @@
 # Spec: `--delay` CLI option
 
 Spec ID: SPEC-01
-Status: approved
+Status: implemented
 Supersedes: none
 
 ## Problem and user
