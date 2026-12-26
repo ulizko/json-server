@@ -254,6 +254,17 @@ json-server db.json -s ./static -s ./node_modules
 
 Static files are served with standard MIME types and can include HTML, CSS, JavaScript, images, and other assets.
 
+## Delay
+
+To see how your client behaves with a slow backend, delay every API response:
+
+```bash
+json-server db.json --delay 1000
+json-server db.json -d 1000
+```
+
+The value is in milliseconds, from `0` to `2147483647` (default: `0`, no delay). Static files and the home page are not delayed.
+
 ## Migration Notes (v0 → v1)
 
 If you are upgrading from json-server v0.x, note these behavioral changes:
@@ -261,6 +272,5 @@ If you are upgrading from json-server v0.x, note these behavioral changes:
 - **ID handling:** `id` is always a string and will be auto-generated if not provided
 - **Pagination:** Use `_per_page` with `_page` instead of the deprecated `_limit` parameter
 - **Relationships:** Use `_embed` instead of `_expand` for including related resources
-- **Request delays:** Use browser DevTools (Network tab > throttling) instead of the removed `--delay` CLI option
 
 > **New to json-server?** These notes are for users migrating from v0. If this is your first time using json-server, you can ignore this section.

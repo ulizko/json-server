@@ -18,6 +18,7 @@ const isProduction = process.env['NODE_ENV'] === 'production'
 export type AppOptions = {
   logger?: boolean
   static?: string[]
+  delay?: number
 }
 
 const eta = new Eta({
@@ -119,6 +120,13 @@ export function createApp(db: Low<Data>, options: AppOptions = {}) {
   app.use(json())
 
   app.get('/', (_req, res) => res.send(eta.render('index.html', { data: db.data })))
+
+  const { delay = 0 } = options
+  if (delay > 0) {
+    app.use((_req, _res, next) => {
+      setTimeout(() => next?.(), delay)
+    })
+  }
 
   app.get('/:name', (req, res, next) => {
     const { name = '' } = req.params
