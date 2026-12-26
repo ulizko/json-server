@@ -25,9 +25,19 @@ Options:
   -p, --port <port>  Port (default: 3000)
   -h, --host <host>  Host (default: localhost)
   -s, --static <dir> Static files directory (multiple allowed)
+  -d, --delay <ms>   Response delay in milliseconds (default: 0)
   --help             Show this message
   --version          Show version number
 `);
+}
+
+function invalidDelay(): never {
+  console.log(
+    chalk.red(
+      "Invalid --delay value, expected a whole number of milliseconds from 0 to 2147483647",
+    ),
+  );
+  process.exit(1);
 }
 
 // Parse args
@@ -36,6 +46,7 @@ function args(): {
   port: number;
   host: string;
   static: string[];
+  delay: number;
 } {
   try {
     const { values, positionals } = parseArgs({
@@ -56,6 +67,11 @@ function args(): {
           multiple: true,
           default: [],
         },
+        delay: {
+          type: "string",
+          short: "d",
+          default: "0",
+        },
         help: {
           type: "boolean",
         },
@@ -70,6 +86,11 @@ function args(): {
       },
       allowPositionals: true,
     });
+
+    const delay = values.delay as string;
+    if (!/^\d+$/.test(delay) || Number(delay) > 2147483647) {
+      invalidDelay();
+    }
 
     // --version
     if (values.version) {
@@ -100,8 +121,13 @@ function args(): {
       port: parseInt(values.port as string),
       host: values.host as string,
       static: values.static as string[],
+      delay: Number(delay),
     };
   } catch (e) {
+    const { code, message } = e as NodeJS.ErrnoException;
+    if (code === "ERR_PARSE_ARGS_INVALID_OPTION_VALUE" && message.includes("--delay")) {
+      invalidDelay();
+    }
     if ((e as NodeJS.ErrnoException).code === "ERR_PARSE_ARGS_UNKNOWN_OPTION") {
       console.log(chalk.red((e as NodeJS.ErrnoException).message.split(".")[0]));
       help();
@@ -112,7 +138,7 @@ function args(): {
   }
 }
 
-const { file, port, host, static: staticArr } = args();
+const { file, port, host, static: staticArr, delay } = args();
 
 if (!existsSync(file)) {
   console.log(chalk.red(`File ${file} not found`));
@@ -140,7 +166,7 @@ const db = new Low<Data>(observer, {});
 await db.read();
 
 // Create app
-const app = createApp(db, { logger: false, static: staticArr });
+const app = createApp(db, { logger: false, static: staticArr, delay });
 
 function logRoutes(data: Data) {
   console.log(chalk.bold("Endpoints:"));
@@ -168,6 +194,7 @@ app.listen(port, () => {
       chalk.bold(`JSON Server started on PORT :${port}`),
       chalk.gray("Press CTRL-C to stop"),
       chalk.gray(`Watching ${file}...`),
+      ...(delay > 0 ? [chalk.gray(`Response delay: ${delay} ms`)] : []),
       "",
       chalk.magenta(randomItem(kaomojis)),
       "",
